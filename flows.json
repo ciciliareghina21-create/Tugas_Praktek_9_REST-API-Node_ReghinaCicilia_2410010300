@@ -1,0 +1,314 @@
+[
+    {
+        "id": "2c9ccf218b044335",
+        "type": "tab",
+        "label": "Rest_Api_IoT_2410010300",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "5b19d065f93de8fa",
+        "type": "mqtt in",
+        "z": "2c9ccf218b044335",
+        "name": "Subscribe Sensor",
+        "topic": "iot/sensor",
+        "qos": "0",
+        "datatype": "auto-detect",
+        "broker": "2a4a7c2e24c8cc08",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 110,
+        "y": 80,
+        "wires": [
+            [
+                "192b4ba834ad7307"
+            ]
+        ]
+    },
+    {
+        "id": "192b4ba834ad7307",
+        "type": "function",
+        "z": "2c9ccf218b044335",
+        "name": "Simpan Data Sensor",
+        "func": "\n// Simpan data sensor\nvar data = msg.payload;\ndata.received = new Date().toISOString();\n\nflow.set('lastSensor', data);\n\n// Simpan history maksimal 50 data\nvar history = flow.get('history') || [];\nhistory.push(data);\n\nif (history.length > 50) {\n    history.shift();\n}\n\nflow.set('history', history);\n\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 340,
+        "y": 80,
+        "wires": [
+            [
+                "d1c07c8583f9bd42"
+            ]
+        ]
+    },
+    {
+        "id": "d1c07c8583f9bd42",
+        "type": "debug",
+        "z": "2c9ccf218b044335",
+        "name": "Log Sensor",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 530,
+        "y": 80,
+        "wires": []
+    },
+    {
+        "id": "873eecbd9f920424",
+        "type": "http in",
+        "z": "2c9ccf218b044335",
+        "name": "GET /api/suhu",
+        "url": "/api/suhu",
+        "method": "get",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 90,
+        "y": 260,
+        "wires": [
+            [
+                "05d757a18495733e"
+            ]
+        ]
+    },
+    {
+        "id": "05d757a18495733e",
+        "type": "function",
+        "z": "2c9ccf218b044335",
+        "name": "Build Response Suhu",
+        "func": "\nvar data = flow.get('lastSensor') || {\n    suhu: null,\n    kelembaban: null,\n    timestamp: null\n};\n\nmsg.payload = {\n    status: 'success',\n    data: data,\n    server_time: new Date().toISOString()\n};\n\nmsg.headers = {\n    'Access-Control-Allow-Origin': '*'\n};\n\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 300,
+        "y": 260,
+        "wires": [
+            [
+                "9bbfa999fc27460e"
+            ]
+        ]
+    },
+    {
+        "id": "9bbfa999fc27460e",
+        "type": "http response",
+        "z": "2c9ccf218b044335",
+        "name": "Response History",
+        "statusCode": "200",
+        "headers": {},
+        "x": 530,
+        "y": 260,
+        "wires": []
+    },
+    {
+        "id": "a3d8ea2671704d0c",
+        "type": "http in",
+        "z": "2c9ccf218b044335",
+        "name": "GET /api/history",
+        "url": "/api/history",
+        "method": "get",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 100,
+        "y": 340,
+        "wires": [
+            [
+                "cc8c76af44f2ecd5"
+            ]
+        ]
+    },
+    {
+        "id": "cc8c76af44f2ecd5",
+        "type": "function",
+        "z": "2c9ccf218b044335",
+        "name": "Build Response History",
+        "func": "\nvar history = flow.get('history') || [];\n\nmsg.payload = {\n    status: 'success',\n    count: history.length,\n    data: history\n};\n\nmsg.headers = {\n    'Access-Control-Allow-Origin': '*'\n};\n\nreturn msg;\n",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 350,
+        "y": 340,
+        "wires": [
+            [
+                "1bc0769fcc30d745"
+            ]
+        ]
+    },
+    {
+        "id": "1bc0769fcc30d745",
+        "type": "http response",
+        "z": "2c9ccf218b044335",
+        "name": "Response History",
+        "statusCode": "200",
+        "headers": {},
+        "x": 590,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "05c2db2a6a0aba3c",
+        "type": "http in",
+        "z": "2c9ccf218b044335",
+        "name": "POST /api/kontrol",
+        "url": "/api/kontrol",
+        "method": "post",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 100,
+        "y": 460,
+        "wires": [
+            [
+                "cde981a71ae3631d"
+            ]
+        ]
+    },
+    {
+        "id": "cde981a71ae3631d",
+        "type": "function",
+        "z": "2c9ccf218b044335",
+        "name": "Validasi & Publish",
+        "func": "var body = msg.payload;\n\nif (!body.device || !body.action) {\n    msg.statusCode = 400;\n    msg.payload = {\n        status: 'error',\n        message: 'device dan action wajib diisi'\n    };\n    msg.headers = { 'Access-Control-Allow-Origin': '*' };\n    return msg;\n}\n\nvar mqttMsg = {\n    payload: body,\n    topic: 'iot/kontrol'\n};\n\nnode.send([null, mqttMsg]);\n\nmsg.statusCode = 200;\nmsg.payload = {\n    status: 'success',\n    message: 'Perintah terkirim',\n    sent: body\n};\nmsg.headers = { 'Access-Control-Allow-Origin': '*' };\n\nreturn [msg, null];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 330,
+        "y": 460,
+        "wires": [
+            [
+                "f8b99f2a5125dc37"
+            ],
+            [
+                "1cf2f07191755928"
+            ]
+        ]
+    },
+    {
+        "id": "1cf2f07191755928",
+        "type": "mqtt out",
+        "z": "2c9ccf218b044335",
+        "name": "Publish Kontrol",
+        "topic": "",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "2a4a7c2e24c8cc08",
+        "x": 560,
+        "y": 500,
+        "wires": []
+    },
+    {
+        "id": "f8b99f2a5125dc37",
+        "type": "http response",
+        "z": "2c9ccf218b044335",
+        "name": "Response Kontrol",
+        "statusCode": "200",
+        "headers": {},
+        "x": 570,
+        "y": 420,
+        "wires": []
+    },
+    {
+        "id": "50514b8b8e40bdd0",
+        "type": "inject",
+        "z": "2c9ccf218b044335",
+        "name": "Simulasi Data Sensor",
+        "props": [
+            {
+                "p": "payload"
+            },
+            {
+                "p": "topic",
+                "vt": "str"
+            }
+        ],
+        "repeat": "",
+        "crontab": "",
+        "once": false,
+        "onceDelay": 0.1,
+        "topic": "",
+        "payload": "{   \"suhu\": 28.5,   \"kelembaban\": 65,   \"timestamp\": \"2026-11-26T13:00:00\" }",
+        "payloadType": "json",
+        "x": 160,
+        "y": 560,
+        "wires": [
+            [
+                "d3c69991753538fd"
+            ]
+        ]
+    },
+    {
+        "id": "d3c69991753538fd",
+        "type": "mqtt out",
+        "z": "2c9ccf218b044335",
+        "name": "Publish Simulasi Sensor",
+        "topic": "iot/sensor",
+        "qos": "0",
+        "retain": "false",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "2a4a7c2e24c8cc08",
+        "x": 430,
+        "y": 600,
+        "wires": []
+    },
+    {
+        "id": "2a4a7c2e24c8cc08",
+        "type": "mqtt-broker",
+        "name": "HiveMQ",
+        "broker": "broker.hivemq.com",
+        "port": 1883,
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": 4,
+        "keepalive": 60,
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    }
+]

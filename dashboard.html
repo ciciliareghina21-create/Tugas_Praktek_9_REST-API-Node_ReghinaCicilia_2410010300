@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Monitoring IoT</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            margin: 0;
+            padding: 25px;
+            color: #1e293b;
+        }
+        h1 { color: #0f766e; }
+        .container { max-width: 900px; margin: auto; }
+        .cards { display: flex; gap: 15px; flex-wrap: wrap; }
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 12px;
+            flex: 1;
+            min-width: 180px;
+            box-shadow: 0 2px 8px #0001;
+        }
+        .value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #0f766e;
+        }
+        button {
+            padding: 12px 20px;
+            margin: 5px;
+            border: none;
+            border-radius: 7px;
+            background: #0f766e;
+            color: white;
+            cursor: pointer;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            margin-top: 15px;
+        }
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+            text-align: left;
+        }
+        th { background: #ccfbf1; }
+        .status { margin: 15px 0; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>Dashboard Monitoring IoT</h1>
+    <p>Sistem Monitoring Suhu dan Kelembapan</p>
+
+    <div class="status" id="status">Menghubungkan ke server...</div>
+
+    <div class="cards">
+        <div class="card">
+            <h3>Suhu</h3>
+            <div class="value" id="suhu">-- °C</div>
+        </div>
+        <div class="card">
+            <h3>Kelembapan</h3>
+            <div class="value" id="kelembaban">-- %</div>
+        </div>
+    </div>
+
+    <h2>Kontrol Perangkat</h2>
+    <button onclick="kontrol('ON')">Hidupkan</button>
+    <button onclick="kontrol('OFF')">Matikan</button>
+    <p id="hasilKontrol"></p>
+
+    <h2>Riwayat Data Sensor</h2>
+    <table>
+        <thead>
+            <tr>
+                <th>No</th>
+                <th>Suhu</th>
+                <th>Kelembapan</th>
+                <th>Waktu</th>
+            </tr>
+        </thead>
+        <tbody id="riwayat">
+            <tr><td colspan="4">Belum ada data</td></tr>
+        </tbody>
+    </table>
+</div>
+
+<script>
+async function ambilSuhu() {
+    try {
+        const response = await fetch('/api/suhu');
+        const hasil = await response.json();
+
+        if (hasil.data) {
+            document.getElementById('suhu').textContent =
+                hasil.data.suhu + ' °C';
+            document.getElementById('kelembaban').textContent =
+                hasil.data.kelembaban + ' %';
+        }
+
+        document.getElementById('status').textContent =
+            'Terhubung ke server';
+    } catch (error) {
+        document.getElementById('status').textContent =
+            'Gagal terhubung ke server';
+    }
+}
+
+async function ambilRiwayat() {
+    try {
+        const response = await fetch('/api/history');
+        const hasil = await response.json();
+        const tbody = document.getElementById('riwayat');
+
+        tbody.innerHTML = '';
+
+        if (!hasil.data || hasil.data.length === 0) {
+            tbody.innerHTML =
+                '<tr><td colspan="4">Belum ada data</td></tr>';
+            return;
+        }
+
+        hasil.data.forEach((item, index) => {
+            const waktu = item.timestamp || item.received || '-';
+            tbody.innerHTML += `
+                <tr>
+                    <td>${index + 1}</td>
+                    <td>${item.suhu} °C</td>
+                    <td>${item.kelembaban} %</td>
+                    <td>${waktu}</td>
+                </tr>`;
+        });
+    } catch (error) {
+        document.getElementById('riwayat').innerHTML =
+            '<tr><td colspan="4">Gagal mengambil data</td></tr>';
+    }
+}
+
+async function kontrol(perintah) {
+    try {
+        const response = await fetch('/api/kontrol', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ 
+		device: 'lampu',
+		action: perintah
+	    })
+        });
+
+        const hasil = await response.json();
+        document.getElementById('hasilKontrol').textContent =
+            hasil.message || hasil.status || 'Perintah dikirim';
+    } catch (error) {
+        document.getElementById('hasilKontrol').textContent =
+            'Gagal mengirim perintah';
+    }
+}
+
+function perbaruiDashboard() {
+    ambilSuhu();
+    ambilRiwayat();
+}
+
+perbaruiDashboard();
+setInterval(perbaruiDashboard, 3000);
+</script>
+</body>
+</html>
